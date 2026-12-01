@@ -28,7 +28,8 @@ O Radar vigia as APIs públicas que todo dev brasileiro usa (CEP, CNPJ, IBGE, Ba
   - radar com órbitas por categoria, feixe girando, onda de choque na queda e zoom no nó;
   - ranking que se reordena;
   - linha do tempo do incidente, com o laudo digitado ao vivo;
-  - página de status de 90 dias.
+  - página de status de 90 dias, com dica neon em cada dia;
+  - **efeitos opcionais (botão ✦ ou tecla E):** fundo que reage ao mouse (constelação e ping de radar no clique), cursor neon, cartões 3D com reflexo, botões magnéticos, títulos decodificando e modo aurora. As escolhas ficam salvas no navegador e respeitam o "reduzir movimento" do sistema.
 
 ## Arquitetura
 

@@ -10,7 +10,7 @@ export function iniciarStatus(lista: HTMLElement, resumo: HTMLElement) {
       return `<div class="grupo-status"><h3>${NOME_GRUPO[g]}</h3>${alvos.map((a) => {
         const dias = a.dias.filter((d) => d.pct !== null);
         const media = dias.length ? dias.reduce((s, d) => s + (d.pct ?? 0), 0) / dias.length : null;
-        const barras = a.dias.map((d) => `<i class="${d.pct === null ? 'd-sem' : d.pct < 95 ? 'd-fora' : d.pct < 99.5 ? 'd-degradado' : ''}" title="${d.d}: ${d.pct === null ? 'sem dados' : fmtPct(d.pct) + '%'}"></i>`).join('');
+        const barras = a.dias.map((d) => `<i class="${d.pct === null ? 'd-sem' : d.pct < 95 ? 'd-fora' : d.pct < 99.5 ? 'd-degradado' : ''}" title="${/^\d{4}-\d{2}-\d{2}$/.test(d.d) ? d.d.split('-').reverse().join('/') : d.d} · ${d.pct === null ? 'sem dados' : fmtPct(d.pct) + '%'}"></i>`).join('');
         return `<div class="linha-status"><div><strong>${esc(a.nome)}</strong><small>${esc(a.host)}</small></div><span class="chip ${a.status}">${NOME_STATUS[a.status]}</span><div class="dias">${barras}</div><span class="pct">${media === null ? '—' : fmtPct(media) + '%'}</span></div>`;
       }).join('')}</div>`;
     }).join('');

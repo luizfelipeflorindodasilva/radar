@@ -3,6 +3,7 @@ import './estilo.css';
 import { iniciarApresentacao } from './apresentacao';
 import { iniciarCenas } from './cenas';
 import { aoAtualizar, buscar, emSimulacao, fmtMs, fmtPct } from './dados';
+import { iniciarEfeitos } from './efeitos';
 import { iniciarFundo } from './fundo';
 import { iniciarIncidentes } from './incidentes';
 import { iniciarMapa } from './mapa';
@@ -13,8 +14,9 @@ import { iniciarStatus } from './status';
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
 iniciarFundo($('fundo'));
+const efeitos = iniciarEfeitos();
 const orbitas = iniciarOrbitas($<HTMLCanvasElement>('radar'), $('painel-no'));
-const cenas = iniciarCenas((i) => orbitas.ativar(i === 1));
+const cenas = iniciarCenas((i) => { orbitas.ativar(i === 1); efeitos.entrouNaCena(document.querySelectorAll<HTMLElement>('.cena')[i]); });
 const mapa = iniciarMapa(document.getElementById('mapa') as unknown as SVGSVGElement, (id) => { cenas.ir(1); setTimeout(() => orbitas.focar(id), 900); });
 const ranking = iniciarRanking($('lista-ranking'), document.querySelectorAll('.alternar button'));
 const apresentacao = { rodar: () => {} };
