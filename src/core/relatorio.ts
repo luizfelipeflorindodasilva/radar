@@ -88,7 +88,8 @@ export function textoPorRegras(r: Relatorio): string[] {
   const s = r.resumo;
   if (!s.servicos) return [`Ainda não há checagens registradas em ${r.titulo}.`];
   const t: string[] = [];
-  const periodo = r.cobertura.primeiroDia && r.cobertura.ultimoDia ? ` (dados de ${fmtDia(r.cobertura.primeiroDia)} a ${fmtDia(r.cobertura.ultimoDia)})` : '';
+  const { primeiroDia: pd, ultimoDia: ud } = r.cobertura;
+  const periodo = pd && ud ? (pd === ud ? ` (dados de ${fmtDia(pd)})` : ` (dados de ${fmtDia(pd)} a ${fmtDia(ud)})`) : '';
   t.push(`${r.parcial ? 'Até agora, em' : 'Em'} ${r.titulo}, o Radar fez ${s.checagens.toLocaleString('pt-BR')} checagens em ${s.servicos} serviços${periodo}. A disponibilidade média ficou em ${fmt(s.disponibilidade!)}%.`);
   const tema = r.servicos.filter((x) => x.tema);
   if (tema.length) {
@@ -101,9 +102,9 @@ export function textoPorRegras(r: Relatorio): string[] {
   if (!s.incidentes) t.push('Nenhum incidente confirmado no período: as falhas isoladas não se repetiram duas vezes seguidas.');
   else {
     const maior = [...r.incidentes].sort((x, y) => y.minutos - x.minutos)[0];
-    const plural = s.incidentes > 1 ? 's' : '';
     const mttr = s.mttrMin !== null ? `, com tempo médio de recuperação de ${fmtDur(s.mttrMin)}` : '';
-    t.push(`Foram ${s.incidentes} incidente${plural} confirmado${plural}${mttr}. O mais longo foi em ${maior.nome}: ${fmtDur(maior.minutos)}${maior.fim ? '' : ', ainda em aberto'}.`);
+    if (s.incidentes === 1) t.push(`Houve 1 incidente confirmado, em ${maior.nome}: ${fmtDur(maior.minutos)}${maior.fim ? ' até a recuperação' : ', ainda em aberto'}.`);
+    else t.push(`Foram ${s.incidentes} incidentes confirmados${mttr}. O mais longo foi em ${maior.nome}: ${fmtDur(maior.minutos)}${maior.fim ? '' : ', ainda em aberto'}.`);
   }
   const rap = r.servicos.find((x) => x.nome === s.maisRapido);
   const len = r.servicos.find((x) => x.nome === s.maisLento);

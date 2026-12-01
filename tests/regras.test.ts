@@ -200,7 +200,7 @@ describe('tema do mês e relatório mensal', async () => {
     expect(r.incidentes).toHaveLength(1);
     expect(r.resumo.mttrMin).toBe(50);
     expect(r.texto.join(' ')).toContain('pagamentos e e-commerce');
-    expect(r.texto.join(' ')).toContain('ViaCEP: 50 min');
+    expect(r.texto.join(' ')).toContain('Houve 1 incidente confirmado, em ViaCEP: 50 min');
     await fecharMes(loja, '2026-12', Date.UTC(2027, 0, 1, 4), {});
     expect(await loja.ler('relatorios/indice')).toEqual(['2026-12']);
   });
