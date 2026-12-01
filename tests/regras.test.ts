@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ALVOS, metaStatus } from '../src/core/alvos';
 import { analisarPorRegras } from '../src/core/analise';
-import { executarRodada, retrato, type Loja } from '../src/core/checador';
+import { executarRodada, medir, retrato, type Loja } from '../src/core/checador';
 import { avaliar, barrasDias, disponibilidade, falhaDaOrigem, somarDia, transicionar } from '../src/core/regras';
 import type { Checagem } from '../src/core/tipos';
 
@@ -147,4 +147,14 @@ describe('Meta Status (WhatsApp Business)', () => {
   it('ok quando não há problemas conhecidos', () => expect(metaStatus('whatsapp-business-api')(org('No known issues'))).toBeNull());
   it('falha citando o serviço afetado', () => expect(metaStatus('whatsapp-business-api')(org('Partial Outage'))).toContain('Cloud API (Partial Outage)'));
   it('falha se a organização sumir', () => expect(metaStatus('whatsapp-business-api')('[]')).toContain('não encontrada'));
+});
+
+describe('medir', () => {
+  it('repete a requisição quando recebe 304 sem corpo', async () => {
+    const urls: string[] = [];
+    const f = (async (u: string) => { urls.push(String(u)); return urls.length === 1 ? new Response(null, { status: 304 }) : new Response('{"valor":"1"}', { status: 200 }); }) as unknown as typeof fetch;
+    const r = await medir('https://x.test/a?b=1', f);
+    expect(r.codigo).toBe(200);
+    expect(urls[1]).toMatch(/&_radar=\d+/);
+  });
 });

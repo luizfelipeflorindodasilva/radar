@@ -23,7 +23,10 @@ export function urlDe(alvo: Alvo, baseUrl: string, agora: number) {
 export async function medir(url: string, fetchImpl: typeof fetch = fetch, timeoutMs = 10000): Promise<Resposta> {
   const t0 = performance.now();
   try {
-    const r = await fetchImpl(url, { headers: { 'user-agent': USER_AGENT, accept: 'application/json,text/html' }, signal: AbortSignal.timeout(timeoutMs), redirect: 'follow' });
+    const pedir = (u: string) => fetchImpl(u, { headers: { 'user-agent': USER_AGENT, accept: 'application/json,text/html', 'cache-control': 'no-cache' }, cache: 'no-store', signal: AbortSignal.timeout(timeoutMs), redirect: 'follow' });
+    let r = await pedir(url);
+    // 304 sem corpo não permite validar o conteúdo: pede de novo, sem cache intermediário
+    if (r.status === 304) r = await pedir(url + (url.includes('?') ? '&' : '?') + '_radar=' + Date.now());
     const corpo = (await r.text()).slice(0, 500_000); // só para validar; não é guardado
     return { codigo: r.status, ms: performance.now() - t0, corpo };
   } catch (e) {

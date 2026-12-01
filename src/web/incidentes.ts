@@ -89,5 +89,5 @@ export function iniciarIncidentes(chips: HTMLElement, linha: HTMLElement, laudo:
     chips.querySelector(`[data-id="${CSS.escape(alvo.id)}"]`)?.classList.add('ativo');
     mostrar(alvo, nomes);
   }
-  return { atualizar, reiniciar: () => { ultimaChave = null; mostradoId = null; } };
+  return { atualizar, reiniciar: () => { ultimaChave = null; mostradoId = null; selecionado = null; } };
 }
