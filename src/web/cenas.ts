@@ -69,5 +69,9 @@ export function iniciarCenas(aoMudar: (i: number, anterior: number) => void) {
 
   const inicial = Math.max(0, cenas.findIndex((c) => '#' + c.id === location.hash));
   ir(inicial, true);
+  addEventListener('hashchange', () => {
+    const i = cenas.findIndex((c) => '#' + c.id === location.hash);
+    if (i >= 0 && i !== atual && !bloqueio) { travado = false; ir(i); }
+  });
   return { ir: (i: number) => { travado = false; ir(i); }, atual: () => atual, bloquear: (v: boolean) => { bloqueio = v; } };
 }
