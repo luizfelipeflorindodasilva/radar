@@ -4,7 +4,11 @@ O Radar vigia as APIs públicas que todo dev brasileiro usa (CEP, CNPJ, IBGE, Ba
 
 **🔴 Ao vivo:** https://radar-apis-br.netlify.app · aperte **Modo apresentação** para ver um incidente completo em 30 s.
 
-![Radar](docs/radar-orbitas.png)
+![Radar: órbitas ao vivo com um incidente em cascata](docs/radar-orbitas.jpg)
+
+| Mapa do Brasil | Incidente com laudo | Status de 90 dias |
+|---|---|---|
+| ![](docs/radar-brasil.jpg) | ![](docs/radar-incidente.jpg) | ![](docs/radar-status.jpg) |
 
 ## O que ele faz
 
