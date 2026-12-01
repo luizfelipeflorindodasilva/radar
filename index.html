@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Radar · o termômetro das APIs públicas brasileiras</title>
+    <meta name="description" content="Disponibilidade e latência ao vivo das APIs públicas brasileiras (ViaCEP, BrasilAPI, IBGE, Banco Central, Registro.br) com análise automática de incidentes." />
+    <meta property="og:title" content="Radar · o termômetro das APIs públicas brasileiras" />
+    <meta property="og:description" content="ViaCEP, BrasilAPI, IBGE, Banco Central e mais, checados a cada 5 minutos." />
+    <meta property="og:image" content="/og.png" />
+    <meta name="theme-color" content="#04060b" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <canvas id="fundo" aria-hidden="true"></canvas>
+
+    <header class="topo">
+      <a class="marca" href="#brasil" data-ir="0" aria-label="Radar, início">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" /><circle cx="16" cy="16" r="7.5" /><path d="M16 16 L16 3" class="feixe" /><circle cx="16" cy="16" r="2" class="centro" /></svg>
+        <span>Radar</span>
+      </a>
+      <nav class="menu" aria-label="Seções">
+        <button data-ir="0">Brasil</button>
+        <button data-ir="1">Órbitas</button>
+        <button data-ir="2">Ranking</button>
+        <button data-ir="3">Incidentes</button>
+        <button data-ir="4">Status</button>
+      </nav>
+      <div class="topo-dir">
+        <span class="ao-vivo" id="ao-vivo"><i></i><b>conectando…</b></span>
+        <button class="btn-apresentar" id="btn-apresentar" title="Simula um incidente completo em 30 segundos">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" /></svg>Modo apresentação
+        </button>
+      </div>
+    </header>
+
+    <main id="cenas">
+      <!-- 1 · Brasil -->
+      <section class="cena" id="brasil" aria-label="Mapa do Brasil">
+        <div class="cena-grade">
+          <div class="copy">
+            <p class="eyebrow" data-entra>O termômetro das APIs públicas brasileiras</p>
+            <h1 data-entra>Radar<span class="ponto">.</span></h1>
+            <p class="lead" data-entra>CEP, CNPJ, IBGE, Banco Central, Registro.br e mais: checados a cada 5 minutos, de Bauru para o Brasil. Quando algo cai, o Radar mostra onde e explica por quê.</p>
+            <div class="numero-gigante" data-entra>
+              <span class="valor mono" id="geral">--,--</span><span class="unidade mono">%</span>
+              <small>disponibilidade média das APIs nas últimas 24 h</small>
+            </div>
+            <ul class="mini-stats" data-entra>
+              <li><b class="mono" id="st-monitorados">--</b><span>serviços vigiados</span></li>
+              <li><b class="mono" id="st-fora">--</b><span>fora agora</span></li>
+              <li><b class="mono" id="st-rapida">--</b><span>mais rápida</span></li>
+            </ul>
+          </div>
+          <div class="mapa-wrap" data-entra>
+            <svg id="mapa" role="img" aria-label="Mapa do Brasil com as APIs monitoradas"></svg>
+            <p class="nota-mapa">posições ilustrativas · a origem das checagens é Bauru/SP</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2 · Órbitas -->
+      <section class="cena" id="orbitas" aria-label="Radar de serviços">
+        <canvas id="radar"></canvas>
+        <div class="orbitas-copy">
+          <p class="eyebrow" data-entra>Radar ao vivo</p>
+          <h2 data-entra>Cada órbita, <em>um ecossistema</em>.</h2>
+          <p data-entra>O feixe passa, a API acende. Clique em qualquer ponto para aproximar.</p>
+          <ul class="legenda" data-entra>
+            <li><i class="g-brasil"></i>APIs brasileiras</li>
+            <li><i class="g-dev"></i>Ecossistema dev</li>
+            <li><i class="g-projetos"></i>Meus projetos</li>
+            <li><i class="g-demo"></i>Demo · e-commerce fictício</li>
+          </ul>
+          <ul class="legenda estados" data-entra>
+            <li><i class="s-ok"></i>no ar</li><li><i class="s-degradado"></i>instável</li><li><i class="s-fora"></i>fora</li>
+          </ul>
+        </div>
+        <aside class="painel-no" id="painel-no" aria-live="polite" hidden></aside>
+      </section>
+
+      <!-- 3 · Ranking -->
+      <section class="cena" id="ranking" aria-label="Ranking">
+        <div class="cena-conteudo">
+          <div class="cabeca">
+            <div>
+              <p class="eyebrow" data-entra>Ranking</p>
+              <h2 data-entra>Quem está <em>mais firme</em> hoje.</h2>
+            </div>
+            <div class="alternar" role="tablist" data-entra>
+              <button class="ativo" data-ordem="uptime" role="tab">Disponibilidade</button>
+              <button data-ordem="rapida" role="tab">Mais rápidas</button>
+              <button data-ordem="lenta" role="tab">Mais lentas</button>
+            </div>
+          </div>
+          <ol class="ranking" id="lista-ranking"></ol>
+        </div>
+      </section>
+
+      <!-- 4 · Incidentes -->
+      <section class="cena" id="incidentes" aria-label="Incidentes">
+        <div class="cena-conteudo">
+          <div class="cabeca">
+            <div>
+              <p class="eyebrow" data-entra>Incidentes</p>
+              <h2 data-entra>Da queda à <em>explicação</em>.</h2>
+            </div>
+            <div class="chips-inc" id="chips-inc" data-entra></div>
+          </div>
+          <div class="inc-grade">
+            <ol class="linha-tempo" id="linha-tempo" data-entra></ol>
+            <article class="laudo" id="laudo" data-entra></article>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5 · Status -->
+      <section class="cena rolavel" id="status" aria-label="Página de status">
+        <div class="cena-conteudo">
+          <div class="cabeca">
+            <div>
+              <p class="eyebrow" data-entra>Status público</p>
+              <h2 data-entra>Os últimos <em>90 dias</em>.</h2>
+            </div>
+            <p class="resumo-status mono" id="resumo-status" data-entra></p>
+          </div>
+          <div id="lista-status" class="lista-status"></div>
+          <div class="metodologia" data-entra>
+            <h3>Metodologia</h3>
+            <p>Cada serviço recebe uma requisição leve a cada 5 minutos a partir da infraestrutura do Netlify, com timeout de 10 s e User-Agent identificado. Uma checagem só conta como ok se o HTTP for 2xx/3xx <em>e</em> o conteúdo tiver o campo esperado. Um incidente só é aberto depois de <b>2 falhas seguidas</b>; se quase todos os serviços falham ao mesmo tempo, o problema é tratado como falha da origem e nenhuma API é acusada. Os resultados refletem as nossas checagens, não são um comunicado oficial dos serviços.</p>
+          </div>
+          <footer class="rodape">
+            <span>Feito por <a href="https://www.linkedin.com/in/luizflorindo03" target="_blank" rel="noopener">Luiz Felipe</a> · Bauru/SP</span>
+            <span><a href="https://github.com/luizfelipeflorindodasilva/radar" target="_blank" rel="noopener">código no GitHub</a> · construído com auxílio do Claude Code</span>
+          </footer>
+        </div>
+      </section>
+    </main>
+
+    <nav class="pontos" id="pontos" aria-label="Navegação por cenas"></nav>
+    <p class="dica-rolar" id="dica-rolar">role para explorar <span>↓</span></p>
+    <div class="banner-sim" id="banner-sim" hidden><i></i>Simulação · modo apresentação</div>
+    <div class="final-sim" id="final-sim" hidden>
+      <p class="eyebrow">Radar</p>
+      <h2>O termômetro das APIs<br /><em>públicas brasileiras</em>.</h2>
+      <p class="mono">radar-apis-br.netlify.app · github.com/luizfelipeflorindodasilva/radar</p>
+    </div>
+    <script type="module" src="/src/web/main.ts"></script>
+  </body>
+</html>

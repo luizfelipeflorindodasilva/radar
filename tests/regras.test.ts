@@ -1,0 +1,138 @@
+import { describe, expect, it } from 'vitest';
+import { ALVOS } from '../src/core/alvos';
+import { analisarPorRegras } from '../src/core/analise';
+import { executarRodada, retrato, type Loja } from '../src/core/checador';
+import { avaliar, barrasDias, disponibilidade, falhaDaOrigem, somarDia, transicionar } from '../src/core/regras';
+import type { Checagem } from '../src/core/tipos';
+
+const viacep = ALVOS.find((a) => a.id === 'viacep')!;
+const ok = (t: number, ms = 100): Checagem => ({ t, ok: true, lento: false, ms, codigo: 200 });
+const falha = (t: number, codigo: number | null = 500): Checagem => ({ t, ok: false, lento: false, ms: 50, codigo, motivo: codigo ? `HTTP ${codigo}` : 'timeout de 10 s' });
+
+describe('avaliar', () => {
+  it('aceita 200 com o campo esperado', () => {
+    expect(avaliar(viacep, { codigo: 200, ms: 120, corpo: '{"logradouro":"Praça da Sé"}' }, 1).ok).toBe(true);
+  });
+  it('reprova 200 com conteúdo errado (contrato quebrado)', () => {
+    const c = avaliar(viacep, { codigo: 200, ms: 120, corpo: '{"erro":true}' }, 1);
+    expect(c.ok).toBe(false);
+    expect(c.motivo).toContain('logradouro');
+  });
+  it('reprova 5xx e sem resposta', () => {
+    expect(avaliar(viacep, { codigo: 503, ms: 10, corpo: '' }, 1).motivo).toBe('HTTP 503');
+    expect(avaliar(viacep, { codigo: null, ms: 10000, corpo: '', erro: 'timeout de 10 s' }, 1).motivo).toContain('timeout');
+  });
+  it('marca lentidão acima de 3 s sem reprovar', () => {
+    const c = avaliar(viacep, { codigo: 200, ms: 3500, corpo: '{"logradouro":"x"}' }, 1);
+    expect(c.ok).toBe(true);
+    expect(c.lento).toBe(true);
+  });
+});
+
+describe('transicionar (regra das 2 falhas)', () => {
+  it('1 falha = degradado, sem incidente; 2 falhas = fora e confirma', () => {
+    const a = transicionar(undefined, falha(1));
+    expect(a.estado.status).toBe('degradado');
+    expect(a.confirmar).toBe(false);
+    const b = transicionar(a.estado, falha(2));
+    expect(b.estado.status).toBe('fora');
+    expect(b.confirmar).toBe(true);
+    const c = transicionar(b.estado, falha(3));
+    expect(c.confirmar).toBe(false); // não reabre
+  });
+  it('fecha o incidente no primeiro sucesso depois de 2+ falhas', () => {
+    const fora = { falhasSeguidas: 3, status: 'fora' as const, incidenteAberto: 'x' };
+    const r = transicionar(fora, ok(4));
+    expect(r.fechar).toBe(true);
+    expect(r.estado.status).toBe('ok');
+  });
+  it('uma falha isolada não fecha nada', () => {
+    expect(transicionar({ falhasSeguidas: 1, status: 'degradado' }, ok(2)).fechar).toBe(false);
+  });
+});
+
+describe('falhaDaOrigem', () => {
+  it('detecta quando quase tudo cai junto', () => {
+    expect(falhaDaOrigem([falha(1), falha(1), falha(1), falha(1), ok(1)])).toBe(true);
+    expect(falhaDaOrigem([falha(1), ok(1), ok(1), ok(1), ok(1)])).toBe(false);
+  });
+});
+
+describe('disponibilidade e barras', () => {
+  it('calcula a porcentagem na janela', () => {
+    expect(disponibilidade([ok(10), ok(20), falha(30), ok(40)], 0)).toBe(75);
+    expect(disponibilidade([ok(10)], 100)).toBeNull();
+  });
+  it('acumula por dia e devolve 90 barras com dias sem dados', () => {
+    const agora = Date.UTC(2026, 11, 1, 15);
+    let dias = {};
+    dias = somarDia(dias, ok(agora));
+    dias = somarDia(dias, falha(agora));
+    const b = barrasDias(dias, agora);
+    expect(b).toHaveLength(90);
+    expect(b[89].pct).toBe(50);
+    expect(b[0].pct).toBeNull();
+  });
+});
+
+describe('analisarPorRegras', () => {
+  const base = { alvo: viacep, historico: [ok(0, 120), ok(1, 140)], dependenciasFora: [], outrosForaMesmoProvedor: [] };
+  it('explica erro 5xx', () => {
+    const l = analisarPorRegras({ ...base, falhas: [falha(1e12, 500), falha(1e12 + 3e5, 500)] });
+    expect(l.causa).toMatch(/Erro interno/);
+    expect(l.evidencias[0]).toMatch(/2 checagens/);
+    expect(l.comunicado).toMatch(/ViaCEP/);
+  });
+  it('aponta cascata quando a dependência caiu', () => {
+    const l = analisarPorRegras({ ...base, falhas: [falha(1), falha(2)], dependenciasFora: ['Pagamentos'] });
+    expect(l.causa).toMatch(/cascata/);
+    expect(l.confianca).toBe('alta');
+  });
+  it('explica timeout e limite de requisições', () => {
+    expect(analisarPorRegras({ ...base, falhas: [falha(1, null), falha(2, null)] }).causa).toMatch(/Tempo esgotado/);
+    expect(analisarPorRegras({ ...base, falhas: [falha(1, 429), falha(2, 429)] }).causa).toMatch(/429/);
+  });
+});
+
+describe('rodada completa (com loja em memória e fetch falso)', () => {
+  const memoria = (): Loja => { const m = new Map<string, string>(); return { ler: async (k) => (m.has(k) ? JSON.parse(m.get(k)!) : null), gravar: async (k, v) => { m.set(k, JSON.stringify(v)); } }; };
+  const corpoOk = JSON.stringify({ logradouro: 'x', city: 'x', cnpj: 'x', date: 'x', name: 'x', sigla: 'x', valor: 'x', ldhName: 'x', servico: 'x', status: { indicator: 'none' }, value: [1] });
+  const fetchFalso = (cair: string[]) => (async (url: string) => {
+    const u = String(url);
+    if (cair.some((c) => u.includes(c))) return new Response('erro', { status: 500 });
+    return new Response(u.includes('pomar') ? '<html>'.padEnd(100, 'x') : corpoOk, { status: 200 });
+  }) as unknown as typeof fetch;
+
+  it('abre incidente na 2ª falha, analisa e fecha na recuperação', async () => {
+    const loja = memoria();
+    let t = Date.UTC(2026, 11, 1, 12);
+    const amb = (cair: string[]) => ({ baseUrl: 'https://radar.test', agora: () => t, fetchImpl: fetchFalso(cair) });
+    await executarRodada(loja, amb([]));
+    t += 3e5; await executarRodada(loja, amb(['/demo/pagamentos']));
+    let r = await retrato(loja, { baseUrl: 'https://radar.test', agora: () => t });
+    expect(r.incidentes).toHaveLength(0);
+    expect(r.alvos.find((a) => a.id === 'demo-pagamentos')!.status).toBe('degradado');
+    t += 3e5; await executarRodada(loja, amb(['/demo/pagamentos']));
+    r = await retrato(loja, { baseUrl: 'https://radar.test', agora: () => t });
+    expect(r.incidentes).toHaveLength(1);
+    expect(r.incidentes[0].laudo?.fonte).toBe('regras');
+    expect(r.alvos.find((a) => a.id === 'demo-pagamentos')!.status).toBe('fora');
+    t += 3e5; await executarRodada(loja, amb([]));
+    r = await retrato(loja, { baseUrl: 'https://radar.test', agora: () => t });
+    expect(r.incidentes[0].fim).toBe(t);
+    expect(r.incidentes[0].eventos.map((e) => e.tipo)).toEqual(['detectado', 'confirmado', 'analise', 'recuperado']);
+    expect(r.resumo.disponibilidade24h).toBe(100);
+  });
+
+  it('não acusa as APIs quando a falha é da origem', async () => {
+    const loja = memoria();
+    let t = Date.UTC(2026, 11, 1, 12);
+    const tudo = ['viacep', 'brasilapi', 'ibge', 'bcb', 'registro', 'github', 'npm', 'python', 'pomar'];
+    await executarRodada(loja, { baseUrl: 'https://radar.test', agora: () => t, fetchImpl: fetchFalso(tudo) });
+    t += 3e5;
+    const r1 = await executarRodada(loja, { baseUrl: 'https://radar.test', agora: () => t, fetchImpl: fetchFalso(tudo) });
+    expect(r1.origemFalhou).toBe(true);
+    const r = await retrato(loja, { baseUrl: 'https://radar.test', agora: () => t });
+    expect(r.incidentes).toHaveLength(0);
+  });
+});
