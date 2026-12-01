@@ -50,6 +50,10 @@ export function analisarPorRegras(ctx: Contexto): Laudo {
     causa = 'Erro do lado do cliente (4xx): o endpoint pode ter mudado de versão, exigir autenticação ou o recurso não existe mais.';
     passos = ['Comparar com a documentação atual da API', 'Atualizar o endpoint ou a versão usada', 'Avisar os sistemas que dependem dessa rota'];
     confianca = 'alta';
+  } else if (motivos.some((m) => m.startsWith('a própria página de status informa'))) {
+    causa = `Incidente reconhecido pelo próprio provedor na página de status oficial (${motivos.find((m) => m.startsWith('a própria'))!.replace('a própria página de status informa: ', '')}). A falha está do lado do fornecedor, não na integração.`;
+    passos = ['Acompanhar a página de status oficial até a normalização', 'Avisar o time de atendimento e os clientes afetados', 'Registrar início e fim para o relatório mensal'];
+    confianca = 'alta';
   } else {
     causa = `A API respondeu, mas o conteúdo veio errado (${motivos[0] ?? 'formato inesperado'}). Pode ser mudança de contrato ou resposta de erro com HTTP 200.`;
     passos = ['Comparar o JSON recebido com o esperado', 'Verificar se houve mudança de versão na API', 'Ajustar a validação ou o consumidor'];

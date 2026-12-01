@@ -12,9 +12,9 @@ O Radar vigia as APIs públicas que todo dev brasileiro usa (CEP, CNPJ, IBGE, Ba
 
 ## O que ele faz
 
-- **Checagens reais, a cada 5 minutos, de 17 serviços:**
+- **Checagens reais, a cada 5 minutos, de 18 serviços:**
   - **APIs públicas brasileiras:** ViaCEP; BrasilAPI (CEP, CNPJ, feriados e bancos); IBGE; Banco Central (Selic e PTAX); Registro.br.
-  - **Ecossistema dev:** GitHub, npm e PyPI.
+  - **Ecossistema dev:** GitHub, npm, PyPI e WhatsApp Business Platform (pela página oficial Meta Status: Cloud API, Coexistence e demais serviços).
   - **Meu projeto público:** o Pomar Vivo.
   - **Serviços de demonstração:** um e-commerce fictício.
 - **Checagem que olha o conteúdo, não só o HTTP.** Um 200 com o JSON errado também conta como falha (contrato quebrado).

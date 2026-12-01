@@ -18,6 +18,17 @@ const statuspage = (corpo: string) => {
     return 'resposta não é JSON válido';
   }
 };
+/** Meta Status: falha quando algum serviço da organização sai de "No known issues". */
+export const metaStatus = (org: string) => (corpo: string) => {
+  try {
+    const o = (JSON.parse(corpo) as { id: string; services: { name: string; status: string }[] }[]).find((x) => x.id === org);
+    if (!o) return `organização "${org}" não encontrada`;
+    const ruins = o.services.filter((sv) => !/no known issues/i.test(sv.status));
+    return ruins.length ? `a própria página de status informa: ${ruins.map((sv) => `${sv.name} (${sv.status})`).join('; ')}` : null;
+  } catch {
+    return 'resposta não é JSON válido';
+  }
+};
 const naoVazio = (corpo: string) => (corpo.length > 50 ? null : 'página vazia');
 
 /** Cotação PTAX: pede um intervalo de 10 dias para sempre ter dia útil. */
@@ -42,6 +53,7 @@ export const ALVOS: Alvo[] = [
   { id: 'github', nome: 'GitHub', descricao: 'githubstatus.com', grupo: 'dev', url: 'https://www.githubstatus.com/api/v2/status.json', cidade: 'Recife', lon: -34.9, lat: -8.05, validar: statuspage },
   { id: 'npm', nome: 'npm Registry', descricao: 'registry.npmjs.org', grupo: 'dev', url: 'https://registry.npmjs.org/-/ping', cidade: 'Fortaleza', lon: -38.5, lat: -3.7 },
   { id: 'pypi', nome: 'PyPI', descricao: 'status.python.org', grupo: 'dev', url: 'https://status.python.org/api/v2/status.json', cidade: 'Salvador', lon: -38.5, lat: -12.97, validar: statuspage },
+  { id: 'whatsapp-business', nome: 'WhatsApp Business', descricao: 'Meta Status · Cloud API e conexão', grupo: 'dev', url: 'https://metastatus.com/data/orgs.json', cidade: 'Natal', lon: -35.2, lat: -5.8, validar: metaStatus('whatsapp-business-api') },
   // Projetos do autor
   { id: 'pomar-vivo', nome: 'Pomar Vivo', descricao: 'pomar-vivo.netlify.app', grupo: 'projetos', url: 'https://pomar-vivo.netlify.app/', cidade: 'Bauru', lon: -49.07, lat: -22.3, validar: naoVazio },
   // Serviços de demonstração (e-commerce fictício servido pelo próprio Radar)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ALVOS } from '../src/core/alvos';
+import { ALVOS, metaStatus } from '../src/core/alvos';
 import { analisarPorRegras } from '../src/core/analise';
 import { executarRodada, retrato, type Loja } from '../src/core/checador';
 import { avaliar, barrasDias, disponibilidade, falhaDaOrigem, somarDia, transicionar } from '../src/core/regras';
@@ -88,6 +88,10 @@ describe('analisarPorRegras', () => {
     expect(l.causa).toMatch(/cascata/);
     expect(l.confianca).toBe('alta');
   });
+  it('reconhece incidente oficial do provedor', () => {
+    const f = (n: number) => ({ ...falha(n), codigo: 200, motivo: 'a própria página de status informa: Cloud API (Partial Outage)' });
+    expect(analisarPorRegras({ ...base, falhas: [f(1), f(2)] }).causa).toMatch(/reconhecido pelo próprio provedor/);
+  });
   it('explica timeout e limite de requisições', () => {
     expect(analisarPorRegras({ ...base, falhas: [falha(1, null), falha(2, null)] }).causa).toMatch(/Tempo esgotado/);
     expect(analisarPorRegras({ ...base, falhas: [falha(1, 429), falha(2, 429)] }).causa).toMatch(/429/);
@@ -100,6 +104,7 @@ describe('rodada completa (com loja em memória e fetch falso)', () => {
   const fetchFalso = (cair: string[]) => (async (url: string) => {
     const u = String(url);
     if (cair.some((c) => u.includes(c))) return new Response('erro', { status: 500 });
+    if (u.includes('metastatus')) return new Response(JSON.stringify([{ id: 'whatsapp-business-api', services: [{ name: 'Cloud API', status: 'No known issues' }] }]), { status: 200 });
     return new Response(u.includes('pomar') ? '<html>'.padEnd(100, 'x') : corpoOk, { status: 200 });
   }) as unknown as typeof fetch;
 
@@ -135,4 +140,11 @@ describe('rodada completa (com loja em memória e fetch falso)', () => {
     const r = await retrato(loja, { baseUrl: 'https://radar.test', agora: () => t });
     expect(r.incidentes).toHaveLength(0);
   });
+});
+
+describe('Meta Status (WhatsApp Business)', () => {
+  const org = (status: string) => JSON.stringify([{ id: 'whatsapp-business-api', services: [{ name: 'Cloud API', status }] }]);
+  it('ok quando não há problemas conhecidos', () => expect(metaStatus('whatsapp-business-api')(org('No known issues'))).toBeNull());
+  it('falha citando o serviço afetado', () => expect(metaStatus('whatsapp-business-api')(org('Partial Outage'))).toContain('Cloud API (Partial Outage)'));
+  it('falha se a organização sumir', () => expect(metaStatus('whatsapp-business-api')('[]')).toContain('não encontrada'));
 });
