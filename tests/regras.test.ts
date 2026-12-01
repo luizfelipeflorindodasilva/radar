@@ -158,3 +158,50 @@ describe('medir', () => {
     expect(urls[1]).toMatch(/&_radar=\d+/);
   });
 });
+
+describe('tema do mês e relatório mensal', async () => {
+  const { temaDoMes, alvosAtivos, mesAnterior, limitesMes } = await import('../src/core/temporadas');
+  const { montarRelatorio, fecharMes } = await import('../src/core/relatorio');
+  const memoria = (): Loja => { const m = new Map<string, string>(); return { ler: async (k) => (m.has(k) ? JSON.parse(m.get(k)!) : null), gravar: async (k, v) => { m.set(k, JSON.stringify(v)); } }; };
+
+  it('roda os temas pelo calendário e recomeça a cada 6 meses', () => {
+    expect(temaDoMes('2026-12').id).toBe('pagamentos');
+    expect(temaDoMes('2027-01').id).toBe('nuvem');
+    expect(temaDoMes('2027-06').id).toBe(temaDoMes('2026-12').id);
+    expect(temaDoMes('2026-11').id).toBe('devtools');
+    expect(mesAnterior('2027-01')).toBe('2026-12');
+    expect(limitesMes('2026-12').inicio).toBe(Date.UTC(2026, 11, 1, 3));
+  });
+
+  it('inclui os serviços do tema só no mês dele', () => {
+    const dez = alvosAtivos(Date.UTC(2026, 11, 15)).map((a) => a.id);
+    const jan = alvosAtivos(Date.UTC(2027, 0, 15)).map((a) => a.id);
+    expect(dez).toContain('t-mercadopago');
+    expect(jan).not.toContain('t-mercadopago');
+    expect(jan).toContain('t-cloudflare');
+    expect(new Set(dez).size).toBe(dez.length);
+  });
+
+  it('consolida disponibilidade, incidentes e texto do mês', async () => {
+    const loja = memoria();
+    await loja.gravar('dias/viacep', { '2026-12-01': { ok: 288, total: 288, msSoma: 288 * 100 }, '2026-12-02': { ok: 276, total: 288, msSoma: 288 * 120 }, '2026-11-30': { ok: 0, total: 10, msSoma: 0 } });
+    await loja.gravar('dias/t-pagarme', { '2026-12-01': { ok: 288, total: 288, msSoma: 288 * 300 } });
+    await loja.gravar('dias/demo-pagamentos', { '2026-12-01': { ok: 100, total: 288, msSoma: 0 } });
+    const t0 = Date.UTC(2026, 11, 2, 15);
+    await loja.gravar('incidentes', [
+      { id: 'a', alvo: 'viacep', inicio: t0, fim: t0 + 50 * 60e3, eventos: [], laudo: { causa: 'HTTP 503' } },
+      { id: 'b', alvo: 'demo-pagamentos', inicio: t0, fim: t0 + 6e5, eventos: [] },
+    ]);
+    const r = await montarRelatorio(loja, '2026-12', Date.UTC(2027, 0, 1, 4));
+    expect(r.parcial).toBe(false);
+    expect(r.servicos.map((s) => s.id)).toEqual(['viacep', 't-pagarme']); // demo fica de fora
+    expect(r.servicos[0].disponibilidade).toBe(97.92);
+    expect(r.servicos[0].piorDia).toEqual({ d: '2026-12-02', pct: 95.83 });
+    expect(r.incidentes).toHaveLength(1);
+    expect(r.resumo.mttrMin).toBe(50);
+    expect(r.texto.join(' ')).toContain('pagamentos e e-commerce');
+    expect(r.texto.join(' ')).toContain('ViaCEP: 50 min');
+    await fecharMes(loja, '2026-12', Date.UTC(2027, 0, 1, 4), {});
+    expect(await loja.ler('relatorios/indice')).toEqual(['2026-12']);
+  });
+});

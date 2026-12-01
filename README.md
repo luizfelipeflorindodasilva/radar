@@ -12,11 +12,19 @@ O Radar vigia as APIs públicas que todo dev brasileiro usa (CEP, CNPJ, IBGE, Ba
 
 ## O que ele faz
 
-- **Checagens reais, a cada 5 minutos, de 18 serviços:**
+- **Checagens reais, a cada 5 minutos, de 18 serviços fixos e mais os do tema do mês:**
   - **APIs públicas brasileiras:** ViaCEP; BrasilAPI (CEP, CNPJ, feriados e bancos); IBGE; Banco Central (Selic e PTAX); Registro.br.
   - **Ecossistema dev:** GitHub, npm, PyPI e WhatsApp Business Platform (pela página oficial Meta Status: Cloud API, Coexistence e demais serviços).
   - **Meu projeto público:** o Pomar Vivo.
   - **Serviços de demonstração:** um e-commerce fictício.
+- **Tema do mês.** A cada mês, o Radar acompanha também um grupo diferente de APIs importantes. A rotação segue o calendário e recomeça a cada 6 meses (`src/core/temporadas.ts`):
+  - pagamentos e e-commerce (Mercado Pago, Pagar.me, Shopify);
+  - nuvem e hospedagem (Cloudflare, Vercel, Netlify, Supabase, DigitalOcean);
+  - governo e dados abertos (Câmara, Senado, Ipeadata, IBGE SIDRA);
+  - IA generativa (Claude, OpenAI, Groq, Cohere);
+  - comunicação e atendimento (Discord, Zoom, Twilio, Slack);
+  - ferramentas de dev (Docker Hub, Bitbucket, Sentry, Postman, npm).
+- **Relatório mensal ([/relatorio](https://radar-apis-br.netlify.app/relatorio)).** Uma função agendada fecha o mês todo dia 1º, à 01:00 de Brasília. O relatório traz a disponibilidade por serviço, o pior dia, a latência média, os incidentes com o tempo de recuperação, o destaque do tema e o anúncio do próximo tema. O texto é gerado por regras ou, com chave configurada, por IA, usando apenas os números do mês. O mês corrente aparece como parcial.
 - **Checagem que olha o conteúdo, não só o HTTP.** Um 200 com o JSON errado também conta como falha (contrato quebrado).
 - **Regra das 2 falhas.** Uma falha isolada vira só "instável"; o incidente abre na 2ª falha seguida e fecha na recuperação.
 - **Falha da origem.** Se quase tudo cai junto, o problema é do Radar ou da nuvem, e nenhuma API é acusada.

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Radar · Relatório mensal</title>
+    <meta name="description" content="Relatório mensal do Radar: disponibilidade, latência e incidentes das APIs públicas brasileiras, com um tema de APIs diferente a cada mês." />
+    <meta property="og:title" content="Radar · Relatório mensal" />
+    <meta property="og:description" content="Disponibilidade, latência e incidentes do mês, com um tema de APIs diferente a cada mês." />
+    <meta property="og:image" content="/og.png" />
+    <meta name="theme-color" content="#04060b" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <header class="topo">
+      <a class="marca" href="/" aria-label="Voltar ao Radar ao vivo">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" /><circle cx="16" cy="16" r="7.5" /><path d="M16 16 L16 3" /><circle cx="16" cy="16" r="2" class="centro" /></svg>
+        <span>Radar</span>
+      </a>
+      <nav class="meses" id="meses" aria-label="Escolher mês"></nav>
+      <a class="voltar" href="/">Ao vivo →</a>
+    </header>
+
+    <main id="conteudo" aria-live="polite">
+      <p class="carregando">Carregando relatório…</p>
+    </main>
+
+    <footer class="rodape">
+      <p>Como ler: a disponibilidade é a fração de checagens bem-sucedidas (a cada 5 minutos), e uma checagem só conta como sucesso se o conteúdo da resposta estiver certo, não apenas o código HTTP. Um incidente só é aberto na 2ª falha seguida. Os serviços de demonstração ficam de fora do relatório.</p>
+      <p>Cada mês, além dos serviços fixos, o Radar acompanha um tema diferente de APIs importantes. O relatório fecha sozinho todo dia 1º, à 01:00 de Brasília.</p>
+      <button class="imprimir" type="button" onclick="print()">Salvar em PDF</button>
+    </footer>
+    <script type="module" src="/src/web/relatorio.ts"></script>
+  </body>
+</html>

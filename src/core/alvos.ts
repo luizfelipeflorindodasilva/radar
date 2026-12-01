@@ -1,6 +1,6 @@
 import type { Alvo } from './tipos';
 
-const temCampo = (campo: string) => (corpo: string) => {
+export const temCampo = (campo: string) => (corpo: string) => {
   try {
     const j = JSON.parse(corpo);
     const v = Array.isArray(j) ? j[0]?.[campo] : j?.[campo];
@@ -9,7 +9,7 @@ const temCampo = (campo: string) => (corpo: string) => {
     return 'resposta não é JSON válido';
   }
 };
-const statuspage = (corpo: string) => {
+export const statuspage = (corpo: string) => {
   try {
     const ind = JSON.parse(corpo)?.status?.indicator;
     if (!ind) return 'resposta sem status';

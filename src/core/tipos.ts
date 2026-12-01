@@ -16,6 +16,8 @@ export type Alvo = {
   validar?: (corpo: string) => string | null;
   /** Ids de alvos dos quais este depende (usado na demo para mostrar propagação). */
   dependeDe?: string[];
+  /** Nome do tema do mês, quando o serviço faz parte da rotação mensal. */
+  tema?: string;
 };
 
 /** Resultado bruto de uma checagem HTTP. */
